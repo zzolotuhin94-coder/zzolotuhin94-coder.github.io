@@ -264,7 +264,7 @@
     <p class="hint">Tap <b>your own</b> name — and keep it a secret! 🤫</p>
     <div class="tracker" data-t>
       <h3>🎁 Who has drawn</h3>
-      <p class="count"><b data-n>0</b> of 17 already drew a name</p>
+      <p class="count"><b data-n>0</b> of <span data-total>18</span> already drew a name</p>
       <div class="bar"><i data-bar></i></div>
       <div class="all">🎉 Everyone has drawn! 🎉</div>
       <div class="chips" data-chips></div>
@@ -296,7 +296,7 @@
       <p class="note">📸 Take a screenshot so you don’t forget.</p>
       <div class="tracker" data-t>
       <h3>🎁 Who has drawn</h3>
-      <p class="count"><b data-n>0</b> of 17 already drew a name</p>
+      <p class="count"><b data-n>0</b> of <span data-total>18</span> already drew a name</p>
       <div class="bar"><i data-bar></i></div>
       <div class="all">🎉 Everyone has drawn! 🎉</div>
       <div class="chips" data-chips></div>
@@ -319,12 +319,12 @@
 
 <script>
 (function(){
-  var N=["Antonia","Fabian","Mariia","Dimi","Radek","Max","Sabi","David","Dimitrius","Evelin","Luca","Elena","Gabor","Eden","Viktoria","Sandra","Miron"];
+  var N=["Antonia", "Fabian", "Mariia", "Dimi", "Radek", "Max", "Sabi", "David", "Dimitrius", "Evelin", "Luca", "Elena", "Gabor", "Eden", "Viktoria", "Sandra", "Miron", "Kristi"];
   // Pre-drawn, fixed result (same on every phone). Encoded so it isn't readable at a glance.
-  var K=[248,185,37,170,76,214,198,1,143,25,91,6,238,47,125,118,212];
-  var E=[8,195,66,201,115,251,241,64,204,94,165,91,75,138,235,236,75];
+  var K=[189,15,203,204,117,110,180,109,192,194,83,29,103,165,232,56,34,118];
+  var E=[205,25,232,235,156,147,223,172,253,7,157,114,196,0,91,174,153,249];
   function draw(i){return N[((E[i]-7*i-K[i])%256+256)%256];}
-  var EMO=["🎄","⭐","🦌","❄️","🔔","🍪","☃️","🧦","🎁","🕯️","🍬","🌟","🎀","🧤","🥨","🛷","🍭"];
+  var EMO=["🎄","⭐","🦌","❄️","🔔","🍪","☃️","🧦","🎁","🕯️","🍬","🌟","🎀","🧤","🥨","🛷","🍭","💫"];
 
   var STORE="secret-santa-2026";
   if(/[?&]reset\b/.test(location.search)){try{localStorage.removeItem(STORE)}catch(e){} history.replaceState(null,"",location.pathname);}
