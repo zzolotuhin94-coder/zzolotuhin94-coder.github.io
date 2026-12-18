@@ -209,6 +209,35 @@
          backdrop-filter:blur(4px)}
   .note{font-size:13px;opacity:.65;margin-top:16px}
 
+  /* tracker */
+  .tracker{margin:26px 0 6px;padding:18px 16px 16px;border-radius:22px;text-align:center;
+           background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);
+           backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .tracker h3{margin:0 0 4px;font-size:18px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;color:var(--gold)}
+  .tracker .count{font-size:15px;opacity:.9;margin:0 0 12px}
+  .tracker .count b{font-size:22px;color:#fff}
+  .bar{height:14px;border-radius:99px;background:rgba(0,0,0,.3);overflow:hidden;margin-bottom:14px;
+       box-shadow:inset 0 2px 4px rgba(0,0,0,.3)}
+  .bar i{display:block;height:100%;width:0;border-radius:99px;
+         background:linear-gradient(90deg,#2fbf71,#9be15d,#f5c451);background-size:200% 100%;
+         animation:barflow 2s linear infinite;transition:width 1s cubic-bezier(.2,1.2,.4,1)}
+  @keyframes barflow{to{background-position:-200% 0}}
+  .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+  .chip{font-size:13px;font-weight:800;padding:6px 10px;border-radius:99px;
+        background:rgba(255,255,255,.08);color:rgba(255,255,255,.45);border:1px dashed rgba(255,255,255,.25);transition:.4s}
+  .chip.yes{background:#2fbf71;color:#fff;border:1px solid #2fbf71;box-shadow:0 0 12px rgba(47,191,113,.5)}
+  .chip.new{animation:chipPop .7s cubic-bezier(.2,1.8,.4,1)}
+  @keyframes chipPop{0%{transform:scale(.4)}100%{transform:scale(1)}}
+  .tracker .all{display:none;font-size:20px;font-weight:900;margin:2px 0 12px;color:#fff;animation:pulse2 1.2s ease-in-out infinite}
+  .tracker.done .all{display:block}
+  @keyframes pulse2{50%{transform:scale(1.06)}}
+  .tracker .live{font-size:11px;opacity:.55;margin-top:12px}
+  .tracker .live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#2fbf71;
+        margin-right:6px;vertical-align:1px;animation:blink 1.6s infinite}
+  .tracker.off .live::before{background:#999;animation:none}
+  .name.taken{opacity:.55;filter:saturate(.4)}
+  .name.taken::before{content:"✅";position:absolute;top:6px;right:8px;font-size:14px}
+
   @media (prefers-reduced-motion: reduce){
     *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   }
@@ -233,6 +262,14 @@
     <h2 class="choose"><span class="arrow">👇</span> Choose your name <span class="arrow">👇</span></h2>
     <div class="grid" id="grid"></div>
     <p class="hint">Tap <b>your own</b> name — and keep it a secret! 🤫</p>
+    <div class="tracker" data-t>
+      <h3>🎁 Who has drawn</h3>
+      <p class="count"><b data-n>0</b> of 17 already drew a name</p>
+      <div class="bar"><i data-bar></i></div>
+      <div class="all">🎉 Everyone has drawn! 🎉</div>
+      <div class="chips" data-chips></div>
+      <div class="live" data-live>Updates automatically</div>
+    </div>
   </section>
 
   <!-- STEP 2 -->
@@ -257,6 +294,14 @@
       <p class="secret">Shhh… it’s a <b>secret</b>! Don’t tell anyone 🤫</p>
       <button class="btn again" id="party">🎆 Celebrate again</button>
       <p class="note">📸 Take a screenshot so you don’t forget.</p>
+      <div class="tracker" data-t>
+      <h3>🎁 Who has drawn</h3>
+      <p class="count"><b data-n>0</b> of 17 already drew a name</p>
+      <div class="bar"><i data-bar></i></div>
+      <div class="all">🎉 Everyone has drawn! 🎉</div>
+      <div class="chips" data-chips></div>
+      <div class="live" data-live>Updates automatically</div>
+    </div>
     </div>
   </section>
 </main>
@@ -266,7 +311,7 @@
     <div class="grab"></div>
     <div class="big">👋</div>
     <h2>Are you <span id="cname"></span>?</h2>
-    <p>You can draw only once on this phone.</p>
+    <p id="cmsg">You can draw only once on this phone.</p>
     <button class="btn go" id="yes">Yes, that’s me! 🎁</button>
     <button class="btn no" id="nope">Oops, go back</button>
   </div>
@@ -316,6 +361,7 @@
       b.appendChild(s);setTimeout(function(){s.remove()},600);
       buzz(15);
       chosen=i;$("cname").textContent=n;
+      $("cmsg").innerHTML=(drawnMask>>i)&1?"⚠️ <b>"+n+"</b> has already drawn.<br>Continue only if this is really you!":"You can draw only once on this phone.";
       setTimeout(function(){veil.classList.add("on")},120);
     };
     grid.appendChild(b);
@@ -341,6 +387,7 @@
   var isOpen=false;
   function openGift(i,quiet){
     if(isOpen)return;isOpen=true;
+    report(i);
     letters($("who"),draw(i),quiet?.2:.9,.08);
     $("stage").classList.add("opened");$("result").classList.add("opened");
     $("lead").textContent="🎉 Ta-daaa! 🎉";
@@ -405,6 +452,51 @@
     requestAnimationFrame(tick);
   }
   tick();
+
+  /* ---------- who has drawn (shared counter, names only) ---------- */
+  var API="https://abacus.jasoncameron.dev", NSK="dahuamsanta9243e751/drawn", AK="5b9f30a3-3a6c-43a2-827f-087d78eb95a0";
+  var drawnMask=0, known=-1, REP=STORE+"-reported";
+  var trackers=[].slice.call(document.querySelectorAll("[data-t]"));
+  trackers.forEach(function(t){var c=t.querySelector("[data-chips]");
+    N.forEach(function(n){var s=document.createElement("span");s.className="chip";s.textContent=n;c.appendChild(s);});});
+  function render(mask,ok){
+    var cnt=0;for(var i=0;i<N.length;i++)if((mask>>i)&1)cnt++;
+    trackers.forEach(function(t){
+      t.classList.toggle("off",!ok);t.classList.toggle("done",cnt===N.length);
+      t.querySelector("[data-n]").textContent=cnt;
+      t.querySelector("[data-bar]").style.width=(cnt/N.length*100)+"%";
+      t.querySelector("[data-live]").textContent=ok?"Updates automatically":"Can’t load right now — will retry";
+      [].forEach.call(t.querySelectorAll(".chip"),function(ch,i){
+        var y=(mask>>i)&1, was=ch.classList.contains("yes");
+        ch.classList.toggle("yes",!!y);ch.textContent=(y?"✅ ":"")+N[i];
+        if(y&&!was&&known>=0){ch.classList.remove("new");void ch.offsetWidth;ch.classList.add("new");}
+      });
+    });
+    [].forEach.call(grid.children,function(b,i){b.classList.toggle("taken",!!((mask>>i)&1));});
+    if(known>=0&&cnt===N.length&&known!==mask)setTimeout(function(){cannons();firework();},400);
+    known=mask;
+  }
+  function load(){
+    return fetch(API+"/get/"+NSK,{cache:"no-store"}).then(function(r){
+      if(r.status===404)return {value:0};if(!r.ok)throw 0;return r.json();
+    }).then(function(j){drawnMask=+j.value||0;render(drawnMask,true);return drawnMask;})
+      .catch(function(){render(drawnMask,false);return null;});
+  }
+  function report(i){
+    var done=null;try{done=localStorage.getItem(REP)}catch(e){}
+    if(done===String(i)){load();return;}
+    load().then(function(m){
+      if(m===null){setTimeout(function(){report(i)},8000);return;}
+      if((m>>i)&1){try{localStorage.setItem(REP,String(i))}catch(e){}return;}
+      return fetch(API+"/update/"+NSK+"?value="+(1<<i),{method:"POST",headers:{Authorization:"Bearer "+AK}})
+        .then(function(r){if(!r.ok)throw 0;return r.json();})
+        .then(function(j){try{localStorage.setItem(REP,String(i))}catch(e){}drawnMask=+j.value||drawnMask;render(drawnMask,true);})
+        .catch(function(){setTimeout(function(){report(i)},8000);});
+    });
+  }
+  load();
+  setInterval(function(){if(!document.hidden)load();},15000);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)load();});
 
   // returning visitor: go straight to their (already opened) result
   var saved=null;try{saved=localStorage.getItem(STORE)}catch(e){}
